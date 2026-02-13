@@ -1,0 +1,292 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Will You Be My Valentine?</title>
+
+<style>
+:root{
+  --text: rgba(255,255,255,0.95);
+  --muted: rgba(255,255,255,0.78);
+  --card: rgba(0,0,0,0.22);
+  --border: rgba(255,255,255,0.18);
+  --shadow: 0 18px 60px rgba(0,0,0,0.35);
+}
+*{ box-sizing:border-box; }
+
+body{
+  margin:0;
+  min-height:100vh;
+  display:grid;
+  place-items:center;
+  font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial;
+  color:var(--text);
+  overflow:hidden;
+  background:
+    radial-gradient(1200px 700px at 20% 15%, rgba(255,255,255,0.08), transparent 60%),
+    radial-gradient(900px 600px at 80% 70%, rgba(255,180,200,0.15), transparent 55%),
+    linear-gradient(145deg, #7f0000, #b3002d, #ff003c);
+}
+
+.card{
+  width:min(680px, 95vw);
+  background:var(--card);
+  border:1px solid var(--border);
+  backdrop-filter: blur(12px);
+  padding:30px;
+  border-radius:22px;
+  text-align:center;
+  box-shadow: var(--shadow);
+  position:relative;
+  z-index:2;
+}
+
+h1{ margin:0 0 10px; font-size: clamp(28px, 4vw, 40px); }
+p{ margin:0 0 18px; color:var(--muted); }
+
+.btnRow{
+  display:flex;
+  gap:12px;
+  justify-content:center;
+  align-items:center;
+}
+
+button{
+  border:none;
+  padding:12px 18px;
+  border-radius:16px;
+  font-size:16px;
+  cursor:pointer;
+  min-width:160px;
+}
+
+#yesBtn{
+  background:#22c55e;
+  color:#041f0f;
+  font-weight:900;
+}
+
+#noBtn{
+  position: fixed;
+  transform: translate(-50%,-50%);
+  background: rgba(255,255,255,0.18);
+  color:white;
+  border:1px solid rgba(255,255,255,0.28);
+  z-index:9999;
+  transition:left 140ms ease-out, top 140ms ease-out;
+}
+
+.success{
+  display:none;
+  margin-top:18px;
+  padding:14px;
+  border-radius:16px;
+  background:rgba(34,197,94,0.18);
+  border:1px solid rgba(34,197,94,0.35);
+}
+
+/* Confetti */
+.confetti{
+  position:fixed;
+  width:8px;
+  height:8px;
+  top:-10px;
+  animation:fall linear forwards;
+  z-index:99999;
+}
+@keyframes fall{
+  to{
+    transform:translateY(110vh) rotate(720deg);
+    opacity:0;
+  }
+}
+
+/* Modal */
+.overlay{
+  position:fixed;
+  inset:0;
+  background:rgba(0,0,0,0.72);
+  display:none;
+  place-items:center;
+  z-index:10000;
+}
+.modal{
+  width:min(920px,95vw);
+  background:rgba(20,0,12,0.96);
+  border-radius:18px;
+  border:1px solid rgba(255,255,255,0.18);
+  overflow:hidden;
+}
+.modalHeader{
+  padding:14px 18px;
+  border-bottom:1px solid rgba(255,255,255,0.16);
+  display:flex;
+  justify-content:space-between;
+}
+.tcBox{
+  height:360px;
+  overflow:auto;
+  padding:16px 18px;
+  font-size:14px;
+  line-height:1.6;
+  scrollbar-width:none;
+}
+.tcBox::-webkit-scrollbar{ display:none; }
+
+.modalFooter{
+  padding:14px 18px;
+  border-top:1px solid rgba(255,255,255,0.16);
+  display:flex;
+  justify-content:flex-end;
+}
+.primary{
+  background:#22c55e;
+  color:#041f0f;
+  font-weight:900;
+}
+.primary:disabled{
+  opacity:0.45;
+  cursor:not-allowed;
+}
+</style>
+</head>
+
+<body>
+
+<div class="card">
+  <h1>Will you be my Valentine? 💘</h1>
+  <p>Choose <b>Yes</b> or <b>No</b>.</p>
+
+  <div class="btnRow">
+    <button id="yesBtn">Yes 💚</button>
+    <span id="noPlaceholder" style="visibility:hidden; min-width:160px; padding:12px 18px;">No</span>
+  </div>
+
+  <div class="success" id="success">🎉 Correct answer detected. Unlimited hugs unlocked.</div>
+</div>
+
+<button id="noBtn">No 😐</button>
+
+<div class="overlay" id="overlay">
+  <div class="modal">
+    <div class="modalHeader">
+      <strong>Valentine Terms & Conditions</strong>
+      <button id="closeX">✕</button>
+    </div>
+    <div class="tcBox" id="tcBox"></div>
+    <div class="modalFooter">
+      <button class="primary" id="agreeBtn" disabled>I Agree</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const noBtn = document.getElementById("noBtn");
+const yesBtn = document.getElementById("yesBtn");
+const success = document.getElementById("success");
+const overlay = document.getElementById("overlay");
+const tcBox = document.getElementById("tcBox");
+const agreeBtn = document.getElementById("agreeBtn");
+const closeX = document.getElementById("closeX");
+const placeholder = document.getElementById("noPlaceholder");
+
+/* Align NO beside YES */
+window.addEventListener("load",()=>{
+  const rect = placeholder.getBoundingClientRect();
+  noBtn.style.left = rect.left + rect.width/2 + "px";
+  noBtn.style.top = rect.top + rect.height/2 + "px";
+});
+
+/* Confetti */
+function launchConfetti(){
+  const colors=["#ff4d6d","#ffd166","#06d6a0","#118ab2","#ffffff"];
+  for(let i=0;i<120;i++){
+    const c=document.createElement("div");
+    c.className="confetti";
+    c.style.left=Math.random()*100+"vw";
+    c.style.background=colors[Math.floor(Math.random()*colors.length)];
+    c.style.animationDuration=2+Math.random()*2+"s";
+    document.body.appendChild(c);
+    setTimeout(()=>c.remove(),4000);
+  }
+}
+
+yesBtn.addEventListener("click",()=>{
+  success.style.display="block";
+  launchConfetti();
+});
+
+/* NO movement */
+let lastMoveAt=0;
+let pendingTimer=null;
+const DETECT_RADIUS=90;
+const COOLDOWN_MS=140;
+const RUN_DELAY_MS=170; // shorter pause now
+const EDGE_PADDING=18;
+
+function getCenter(){
+  const r=noBtn.getBoundingClientRect();
+  return {x:r.left+r.width/2,y:r.top+r.height/2,w:r.width,h:r.height};
+}
+
+function moveFar(cx,cy){
+  const vw=window.innerWidth;
+  const vh=window.innerHeight;
+  const {w,h}=getCenter();
+  const minX=EDGE_PADDING+w/2;
+  const maxX=vw-EDGE_PADDING-w/2;
+  const minY=EDGE_PADDING+h/2;
+  const maxY=vh-EDGE_PADDING-h/2;
+  const x=minX+Math.random()*(maxX-minX);
+  const y=minY+Math.random()*(maxY-minY);
+  noBtn.style.left=x+"px";
+  noBtn.style.top=y+"px";
+}
+
+function maybeRun(e){
+  const c=getCenter();
+  const dist=Math.hypot(e.clientX-c.x,e.clientY-c.y);
+  if(dist>DETECT_RADIUS){ if(pendingTimer){clearTimeout(pendingTimer);pendingTimer=null;} return;}
+  if(pendingTimer) return;
+  pendingTimer=setTimeout(()=>{
+    const now=performance.now();
+    if(now-lastMoveAt<COOLDOWN_MS){pendingTimer=null;return;}
+    lastMoveAt=now;
+    moveFar(e.clientX,e.clientY);
+    pendingTimer=null;
+  },RUN_DELAY_MS);
+}
+
+window.addEventListener("mousemove",maybeRun);
+
+/* Terms */
+noBtn.addEventListener("click",()=>{openModal();});
+
+function openModal(){
+  overlay.style.display="grid";
+  agreeBtn.disabled=true;
+  tcBox.innerHTML="";
+  const CLAUSES=4000;
+  for(let i=1;i<=CLAUSES;i++){
+    const p=document.createElement("p");
+    if(i%2===0){
+      p.textContent=`Clause ${i}: By pressing “No”, user agrees the creator is irresistibly cute and Valentine obligations are binding under the Court of Love™.`;
+    }else{
+      p.textContent=`Clause ${i}: I Iris Chew is a chongo nut for pressing no, and I will forever regret this very decision.`;
+    }
+    tcBox.appendChild(p);
+  }
+}
+
+closeX.addEventListener("click",()=>overlay.style.display="none");
+
+tcBox.addEventListener("scroll",()=>{
+  const atBottom=Math.ceil(tcBox.scrollTop+tcBox.clientHeight)>=tcBox.scrollHeight;
+  agreeBtn.disabled=!atBottom;
+});
+
+agreeBtn.addEventListener("click",()=>overlay.style.display="none");
+</script>
+</body>
+</html>
